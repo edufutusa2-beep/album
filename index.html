@@ -68,7 +68,7 @@ header,nav,#banner{flex:none}
 .empty{margin:auto;text-align:center}
 nav{padding-bottom:6px}
 dialog{overflow-y:auto;overscroll-behavior:contain}
-#preview{width:100%;max-height:28dvh;object-fit:contain;border-radius:10px}
+#preview{width:100%;max-height:20dvh;flex:none;object-fit:contain;border-radius:10px}
 #viewer{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;background:#1b1210;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);border-radius:0}
 #viewer[open]{display:flex;flex-direction:column;gap:12px}
 #viewer img{flex:1;min-height:0;width:100%;object-fit:contain}
@@ -83,6 +83,9 @@ select{font:inherit;font-size:16px;width:100%;border-radius:12px;border:1px soli
 #scanner p{font-size:14px;margin-bottom:10px}
 #crop{display:block;margin:0 auto 12px;max-width:100%;max-height:52dvh;touch-action:none}
 #scanner .row button{flex:1;padding:11px 6px}
+#page input.title{flex:none;background:transparent;border:0;border-bottom:1px solid transparent;border-radius:0;padding:0 4px 2px;text-align:center;font:italic 600 22px Georgia,serif;color:#fdf6ea;text-overflow:ellipsis}
+#page input.title::placeholder{color:#fdf6ea80;font-weight:400}
+#page input.title:focus{outline:0;border-bottom-color:#fdf6ea}
 </style>
 </head>
 <body>
@@ -109,6 +112,7 @@ select{font:inherit;font-size:16px;width:100%;border-radius:12px;border:1px soli
       <label>De la galería<input id="file" type="file" accept="image/*"></label>
     </div>
     <img id="preview" alt="Vista previa" hidden>
+    <input id="title" maxlength="60" placeholder="Título (opcional)" aria-label="Título">
     <select id="entry" aria-label="Entrada"></select>
     <label>Día de la foto <input id="date" type="date" required></label>
     <textarea id="first" rows="3" maxlength="600" placeholder="Tu nota (opcional)"></textarea>

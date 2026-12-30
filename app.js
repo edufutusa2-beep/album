@@ -72,9 +72,17 @@ function render() {
     try { await api('note', { id: p.id, body: area.value }); await load(); toast('Nota guardada'); }
     catch (e) { toast(e.message); save.disabled = false; }
   };
+  const title = el('input', { className: 'title', value: p.title || '', maxLength: 60, placeholder: 'Ponle un título…', ariaLabel: 'Título de la foto', enterKeyHint: 'done' });
+  title.onkeydown = (e) => { if (e.key === 'Enter') title.blur(); };
+  title.onchange = async () => {
+    const value = title.value.trim();
+    try { await api('title', { id: p.id, title: value }); p.title = value; toast('Título guardado'); }
+    catch (e) { toast(e.message); }
+  };
   const img = el('img', { src: p.url, alt: 'Foto del ' + day });
   img.onclick = () => { options($('move'), 'Sin entrada', p.entry_id || ''); $('big').src = p.url; $('viewer').showModal(); };
   page.replaceChildren(
+    title,
     el('div', { className: 'polaroid' }, img, el('p', { textContent: [entries.find((x) => x.id === p.entry_id)?.name, day].filter(Boolean).join(' · ') })),
     ...(others.length ? [el('div', { className: 'notes' }, ...others)] : []), area, save);
 }
@@ -89,7 +97,7 @@ $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1);
 let x0, y0;
 $('page').addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
 $('page').addEventListener('touchend', (e) => {
-  if (e.target.tagName === 'TEXTAREA') return;
+  if (/TEXTAREA|INPUT/.test(e.target.tagName)) return;
   const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1);
 });
@@ -187,7 +195,7 @@ $('upload').onsubmit = async (e) => {
   if (!picked) return toast('Escanea o elige una foto');
   $('send').disabled = true; $('send').textContent = 'Subiendo…';
   try {
-    const r = await api('upload', { image: await shrink(picked), ...($('entry').value.startsWith('name:') ? { entryName: $('entry').value.slice(5) } : { entry: $('entry').value }), date: $('date').value, note: $('first').value });
+    const r = await api('upload', { image: await shrink(picked), ...($('entry').value.startsWith('name:') ? { entryName: $('entry').value.slice(5) } : { entry: $('entry').value }), date: $('date').value, note: $('first').value, title: $('title').value });
     $('dlg').close(); wanted = r.id; await load();
     toast(r.notified ? 'Pegada. Aviso enviado.' : 'Pegada. La otra persona aún no tiene los avisos activados.');
   } catch (err) { toast(err.message); }
@@ -195,7 +203,7 @@ $('upload').onsubmit = async (e) => {
 };
 
 function refresh() {
-  if (document.activeElement?.tagName === 'TEXTAREA' || $('dlg').open || $('viewer').open || $('scanner').open) return;
+  if (/TEXTAREA|INPUT/.test(document.activeElement?.tagName) || $('dlg').open || $('viewer').open || $('scanner').open) return;
   load().catch((e) => { if (e.status === 401) show(true); else toast(e.message); });
 }
 if ('serviceWorker' in navigator) {
