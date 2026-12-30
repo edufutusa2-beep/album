@@ -2,7 +2,7 @@ const API = 'https://utlwfiptdtwfcacnwscy.supabase.co/functions/v1/album';
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 let me = store.get('name'), code = store.get('code');
-let all = [], entries = [], entry = '', picked = null, photos = [], at = 0, vapid = '', wanted = new URLSearchParams(location.search).get('foto');
+let inside = false, cover = null, all = [], entries = [], entry = '', picked = null, photos = [], at = 0, vapid = '', wanted = new URLSearchParams(location.search).get('foto');
 
 function toast(t) { const m = $('msg'); m.textContent = t; m.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => m.hidden = true, 3500); }
 async function api(action, data = {}) {
@@ -16,7 +16,8 @@ function el(tag, props, ...kids) { const e = Object.assign(document.createElemen
 
 function show(login) {
   $('login').hidden = !login;
-  document.querySelector('header').hidden = login; $('book').hidden = login; $('filter').hidden = login;
+  $('book').hidden = $('filter').hidden = document.querySelector('header').hidden = login || !inside;
+  $('cover').hidden = login || inside;
   if (login) $('banner').hidden = true;
 }
 
@@ -24,12 +25,14 @@ async function load() {
   const current = wanted || photos[at]?.id;
   const r = await api('list');
   all = r.photos; entries = r.entries || []; vapid = r.vapid;
+  if (wanted) inside = true;
+  cover = r.cover;
   if (wanted || !entries.some((x) => x.id === entry)) entry = '';
   photos = inEntry(); fillEntries();
   const i = photos.findIndex((p) => p.id === current);
   at = i >= 0 ? i : Math.max(0, photos.length - 1);
   wanted = null;
-  show(false); render(); banner();
+  show(false); render(); drawCover(); banner();
 }
 
 const inEntry = () => entry ? all.filter((p) => p.entry_id === entry) : all;
@@ -54,6 +57,31 @@ $('rename').onclick = async () => {
   const name = prompt('Nuevo nombre. Déjalo vacío para quitar la entrada (las fotos se conservan).', old);
   if (name === null || name.trim() === old) return;
   try { await api('renameEntry', { entry, name }); await load(); } catch (e) { toast(e.message); }
+};
+
+function drawCover() {
+  const img = $('coverImg');
+  if (cover && !img.dataset.set) { img.src = cover; img.dataset.set = '1'; img.hidden = false; }
+  $('setCover').hidden = !!cover || me.toLowerCase() !== 'edu';
+  options($('coverEntry'), 'Todas las fotos', entry, false);
+}
+$('enter').onclick = () => {
+  entry = $('coverEntry').value; photos = inEntry(); at = entry ? 0 : Math.max(0, photos.length - 1);
+  inside = true; show(false); fillEntries(); render();
+};
+$('home').onclick = () => { inside = false; show(false); drawCover(); };
+$('coverFile').onchange = async () => {
+  const f = $('coverFile').files[0];
+  $('coverFile').value = '';
+  if (!f) return;
+  try {
+    const image = await shrink(f), img = $('coverImg');
+    img.src = 'data:image/jpeg;base64,' + image; img.hidden = false; $('setCover').hidden = true;
+    await new Promise((r) => setTimeout(r, 400));
+    if (confirm('¿Poner esta foto de portada? Después no se podrá cambiar.')) { await api('cover', { image }); toast('Portada puesta'); }
+    else { img.hidden = true; img.removeAttribute('src'); }
+    await load();
+  } catch (e) { toast(e.message); delete $('coverImg').dataset.set; $('coverImg').hidden = true; load().catch(() => {}); }
 };
 
 function render() {
