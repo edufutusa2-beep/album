@@ -66,6 +66,7 @@ function drawCover() {
   if (cover && !img.dataset.set) { img.src = cover; img.dataset.set = '1'; img.hidden = false; }
   $('setCover').hidden = !!cover || me.toLowerCase() !== 'edu';
   options($('coverEntry'), 'Todas las fotos', entry, false);
+  if (!inside) backdrop(cover);
 }
 function openBook() {
   entry = $('coverEntry').value; photos = inEntry(); at = 0;
@@ -92,8 +93,13 @@ $('coverFile').onchange = async () => {
   } catch (e) { toast(e.message); delete $('coverImg').dataset.set; $('coverImg').hidden = true; load().catch(() => {}); }
 };
 
+function backdrop(src) {
+  $('bg').classList.toggle('on', !!src);
+  if (src) $('bg').style.backgroundImage = `url("${src}")`;
+}
 function render() {
   const page = $('page'), p = photos[at];
+  backdrop(p?.url);
   $('count').textContent = p ? `${at + 1} de ${photos.length}` : '';
   $('prev').disabled = false; $('next').disabled = at >= photos.length - 1;
   if (!p) { page.replaceChildren(el('p', { className: 'empty', textContent: entry ? 'Esta entrada aún no tiene fotos.' : 'El álbum está vacío. Toca «+ Foto» para pegar la primera.' })); return; }
