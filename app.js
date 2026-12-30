@@ -34,11 +34,11 @@ function render() {
   const page = $('page'), p = photos[at];
   $('count').textContent = p ? `${at + 1} de ${photos.length}` : '';
   $('prev').disabled = at <= 0; $('next').disabled = at >= photos.length - 1;
-  if (!p) { page.replaceChildren(el('p', { textContent: 'El álbum está vacío. Toca «+ Foto» para pegar la primera.' })); return; }
+  if (!p) { page.replaceChildren(el('p', { className: 'empty', textContent: 'El álbum está vacío. Toca «+ Foto» para pegar la primera.' })); return; }
   const day = new Date(p.taken_on + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   const others = p.notes.filter((n) => n.author !== me).map((n) => el('div', { className: 'note' }, el('b', { textContent: n.author }), n.body));
   const mine = p.notes.find((n) => n.author === me)?.body || '';
-  const area = el('textarea', { rows: 3, maxLength: 600, value: mine, placeholder: 'Escribe tu nota…', ariaLabel: 'Tu nota' });
+  const area = el('textarea', { rows: 2, maxLength: 600, value: mine, placeholder: 'Escribe tu nota…', ariaLabel: 'Tu nota' });
   const save = el('button', { textContent: 'Guardar mi nota', hidden: true });
   area.oninput = () => save.hidden = area.value.trim() === mine;
   save.onclick = async () => {
@@ -46,14 +46,11 @@ function render() {
     try { await api('note', { id: p.id, body: area.value }); await load(); toast('Nota guardada'); }
     catch (e) { toast(e.message); save.disabled = false; }
   };
-  const del = el('button', { className: 'link', textContent: 'Quitar esta foto' });
-  del.onclick = async () => {
-    if (!confirm('¿Quitar esta foto y sus notas para los dos?')) return;
-    try { await api('delete', { id: p.id }); await load(); } catch (e) { toast(e.message); }
-  };
+  const img = el('img', { src: p.url, alt: 'Foto del ' + day });
+  img.onclick = () => { $('big').src = p.url; $('viewer').showModal(); };
   page.replaceChildren(
-    el('div', { className: 'polaroid' }, el('img', { src: p.url, alt: 'Foto del ' + day }), el('p', { textContent: day })),
-    ...others, area, save, del);
+    el('div', { className: 'polaroid' }, img, el('p', { textContent: day })),
+    ...(others.length ? [el('div', { className: 'notes' }, ...others)] : []), area, save);
 }
 
 function turn(step) {
@@ -106,12 +103,29 @@ $('login').onsubmit = async (e) => {
 };
 
 $('add').onclick = () => {
-  $('upload').reset();
+  $('upload').reset(); $('preview').hidden = true;
   const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   $('date').value = d.toISOString().slice(0, 10);
   $('dlg').showModal();
 };
 $('cancel').onclick = () => $('dlg').close();
+$('file').onchange = () => {
+  const f = $('file').files[0], v = $('preview');
+  URL.revokeObjectURL(v.src); v.hidden = !f;
+  if (f) v.src = URL.createObjectURL(f);
+};
+$('close').onclick = () => $('viewer').close();
+$('del').onclick = async () => {
+  if (!confirm('¿Quitar esta foto y sus notas para los dos?')) return;
+  try { await api('delete', { id: photos[at].id }); $('viewer').close(); await load(); } catch (e) { toast(e.message); }
+};
+// iPhone: solo se desplaza lo que de verdad tiene scroll, nunca el fondo
+document.addEventListener('touchmove', (e) => {
+  for (let n = e.target; n && n !== document.body; n = n.parentElement) {
+    if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+  }
+  e.preventDefault();
+}, { passive: false });
 
 async function shrink(file) {
   const img = new Image(), src = URL.createObjectURL(file);
@@ -134,7 +148,7 @@ $('upload').onsubmit = async (e) => {
 };
 
 function refresh() {
-  if (document.activeElement?.tagName === 'TEXTAREA' || $('dlg').open) return;
+  if (document.activeElement?.tagName === 'TEXTAREA' || $('dlg').open || $('viewer').open) return;
   load().catch((e) => { if (e.status === 401) show(true); else toast(e.message); });
 }
 if ('serviceWorker' in navigator) {
