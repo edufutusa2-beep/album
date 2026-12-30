@@ -135,6 +135,36 @@ nav #count{font:600 20px Caveat,cursive;color:var(--oro);letter-spacing:.5px}
 dialog.sheet{border-radius:22px}
 dialog h2{font:600 26px Playfair,Georgia,serif;font-style:italic}
 @media(prefers-reduced-motion:reduce){#page .polaroid img{animation:none}}
+/* ===== Portada: libro antiguo encuadernado en piel ===== */
+@font-face{font-family:Cinzel;src:url(cinzel.woff2) format("woff2");font-display:swap}
+#cover.sheet{background:none;border:0;box-shadow:none;border-radius:0;padding:0;gap:10px;margin:8px 0 10px}
+#cover.sheet::after{display:none}
+#tome{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;position:relative;margin:0 9px 6px 0;padding:30px 28px 20px 46px;border-radius:6px 10px 10px 6px;
+ background:radial-gradient(120% 90% at 55% 35%,#0000 40%,#000000a6),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27240%27%20height%3D%27240%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%27.55%27%20numOctaves%3D%274%27%20stitchTiles%3D%27stitch%27/%3E%3CfeDiffuseLighting%20surfaceScale%3D%272.2%27%20lighting-color%3D%27%23fff%27%3E%3CfeDistantLight%20azimuth%3D%27225%27%20elevation%3D%2755%27/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect%20width%3D%27240%27%20height%3D%27240%27%20filter%3D%27url%28%23n%29%27/%3E%3C/svg%3E"),#6e2a1e;background-blend-mode:normal,multiply,normal;
+ box-shadow:inset 0 0 0 1px #0008,inset 0 2px 2px #ffffff30,3px 1px 0 #e8d7ae,5px 2px 0 #a9905f,7px 3px 0 #e8d7ae,9px 4px 0 #8c744a,10px 6px 0 2px #3c140d,0 26px 44px #000c}
+/* lomo con nervios */
+#tome::before{content:"";position:absolute;left:0;top:0;bottom:0;width:24px;border-radius:6px 0 0 6px;
+ background:linear-gradient(90deg,#0009,#ffffff24 45%,#0000 60%,#000b),repeating-linear-gradient(#0000 0 15%,#d9b36c 15% 15.5%,#ffffff2b 15.5% 17.5%,#0006 17.5% 18.6%,#d9b36c 18.6% 19.1%,#0000 19.1% 20%)}
+/* doble filete dorado */
+#tome::after{content:"";position:absolute;inset:12px 11px 12px 34px;border:3px double #d9b36cb0;pointer-events:none}
+#tome .c{position:absolute;width:52px;height:52px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2060%2060%27%20fill%3D%27none%27%20stroke%3D%27%23d9b36c%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M3%2058V3h55M9%2046V9h37%27/%3E%3Cpath%20d%3D%27M9%2030c14%200%2021-7%2021-21M9%2022c8%200%2013-5%2013-13M30%209c0%208%208%2010%2010%205s-4-7-5-3M9%2030c8%200%2010%208%205%2010s-7-4-3-5%27/%3E%3Ccircle%20cx%3D%2717%27%20cy%3D%2717%27%20r%3D%272.6%27%20fill%3D%27%23d9b36c%27/%3E%3C/svg%3E") center/contain no-repeat}
+#tome .c:nth-of-type(1){top:16px;left:38px}
+#tome .c:nth-of-type(2){top:16px;right:15px;transform:scaleX(-1)}
+#tome .c:nth-of-type(3){bottom:16px;left:38px;transform:scaleY(-1)}
+#tome .c:nth-of-type(4){bottom:16px;right:15px;transform:scale(-1)}
+#cover #tome h1{font:700 30px/1.25 Cinzel,Georgia,serif;font-style:normal;letter-spacing:4px;text-transform:uppercase;margin-top:14px;
+ background:linear-gradient(170deg,#fff0c4 10%,#c8994d 45%,#f3d896 65%,#9c7232);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 -1px 0 #0009) drop-shadow(0 1px 0 #ffe9b833)}
+#cover #tome .sub{font:400 24px/1 Georgia,serif;color:#d9b36c;margin:4px 0}
+#cover #tome .sub::before,#cover #tome .sub::after{content:"";display:inline-block;width:54px;height:1px;background:linear-gradient(90deg,#0000,#d9b36c,#0000);vertical-align:middle;margin:0 8px}
+/* la foto va embutida en la piel, con marco dorado */
+#tome #frame{flex:1 1 0;min-height:0;width:100%;background:none;box-shadow:none;transform:none;margin:6px 0;padding:10px;container-type:size}
+#tome #frame::before{display:none}
+#tome #coverImg{width:auto;height:auto;max-width:calc(100cqw - 20px);max-height:calc(100cqh - 20px);padding:4px;background:linear-gradient(135deg,#f7e2a8,#8f6a2c 35%,#e9c77d 60%,#6f501e);border-radius:3px;
+ box-shadow:0 0 0 4px #3b130c,0 0 0 5px #d9b36c,0 0 0 9px #0005,0 6px 14px 6px #0008;filter:sepia(.18) contrast(1.02)}
+#cover #tome #setCover{background:#0004;border:1px solid #d9b36c;color:#f3d896;border-radius:3px;font-family:Cinzel,serif;font-size:13px}
+#cover #tome .foot{flex:none;font:700 11px Cinzel,serif;letter-spacing:3px;text-transform:uppercase;color:#d9b36c;margin-bottom:6px}
+#cover select{font-family:Cinzel,serif;font-size:16px;border-radius:6px;padding:8px 12px}
+#cover #enter{font-family:Cinzel,serif;letter-spacing:1px;border-radius:6px;padding:11px}
 </style>
 </head>
 <body>
@@ -150,12 +180,16 @@ dialog h2{font:600 26px Playfair,Georgia,serif;font-style:italic}
 <div id="filter" hidden><select id="entries" aria-label="Entrada"></select><button id="rename" hidden>Editar</button></div>
 <div id="banner" hidden></div>
 <section id="cover" class="sheet" hidden>
-  <h1>Nuestro álbum</h1>
-  <p class="sub">momentos nuestros</p>
+  <div id="tome">
+  <i class="c"></i><i class="c"></i><i class="c"></i><i class="c"></i>
+  <h1>Nuestro<br>Álbum</h1>
+  <p class="sub">❦</p>
   <div id="frame">
     <img id="coverImg" alt="Foto de portada" hidden>
     <button type="button" id="setCover" hidden>Poner foto de portada</button>
     <input id="coverFile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+  </div>
+  <p class="foot">Memorias · MMXXVI</p>
   </div>
   <select id="coverEntry" aria-label="Entrada"></select>
   <button id="enter">Entrar en el álbum</button>
