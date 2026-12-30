@@ -90,9 +90,10 @@ select{font:inherit;font-size:16px;width:100%;border-radius:12px;border:1px soli
 #cover h1{font-size:32px;flex:none}
 #frame{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#fff;color:#8a7565;padding:12px 12px 36px;border-radius:4px;box-shadow:0 8px 18px #0005;transform:rotate(-1.3deg)}
 #coverImg{width:100%;height:100%;object-fit:contain}
-#cover label.set{background:#a4503c;color:#fff;border-radius:12px;padding:11px 14px;font-weight:600;cursor:pointer}
+#cover #setCover{width:auto;border:0;background:#a4503c;color:#fff;border-radius:12px;padding:11px 14px;font-weight:600;cursor:pointer}
 #cover select,#cover button{flex:none}
-header h1{cursor:pointer}
+#cover{margin-bottom:10px}
+nav[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -103,22 +104,23 @@ header h1{cursor:pointer}
   <button>Abrir el álbum</button>
 </form>
 
-<header hidden><h1 id="home" role="button">‹ Portada</h1><button id="add">+ Foto</button></header>
+<header hidden><button id="home">‹ Portada</button><button id="add">+ Foto</button></header>
 <div id="filter" hidden><select id="entries" aria-label="Entrada"></select><button id="rename" hidden>Editar</button></div>
 <div id="banner" hidden></div>
 <section id="cover" class="sheet" hidden>
   <h1>Nuestro álbum</h1>
   <div id="frame">
     <img id="coverImg" alt="Foto de portada" hidden>
-    <label class="set" id="setCover" hidden>Poner foto de portada<input id="coverFile" type="file" accept="image/*" hidden></label>
+    <button type="button" id="setCover" hidden>Poner foto de portada</button>
+    <input id="coverFile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
   </div>
   <select id="coverEntry" aria-label="Entrada"></select>
   <button id="enter">Entrar en el álbum</button>
 </section>
 <main id="book" hidden>
   <article id="page" class="sheet"></article>
-  <nav class="row"><button id="prev" aria-label="Página anterior">‹</button><span id="count"></span><button id="next" aria-label="Página siguiente">›</button></nav>
 </main>
+  <nav class="row"><button id="prev" aria-label="Página anterior">‹</button><span id="count"></span><button id="next" aria-label="Página siguiente">›</button></nav>
 
 <dialog id="dlg" class="sheet">
   <form id="upload">

@@ -18,21 +18,23 @@ function show(login) {
   $('login').hidden = !login;
   $('book').hidden = $('filter').hidden = document.querySelector('header').hidden = login || !inside;
   $('cover').hidden = login || inside;
+  document.querySelector('nav').hidden = login;
   if (login) $('banner').hidden = true;
 }
 
 async function load() {
-  const current = wanted || photos[at]?.id;
   const r = await api('list');
+  const current = wanted || photos[at]?.id;
   all = r.photos; entries = r.entries || []; vapid = r.vapid;
-  if (wanted) inside = true;
+  if (wanted) { inside = true; entry = ''; }
   cover = r.cover;
-  if (wanted || !entries.some((x) => x.id === entry)) entry = '';
+  if (!entries.some((x) => x.id === entry)) entry = '';
   photos = inEntry(); fillEntries();
   const i = photos.findIndex((p) => p.id === current);
   at = i >= 0 ? i : Math.max(0, photos.length - 1);
   wanted = null;
-  show(false); render(); drawCover(); banner();
+  show(false); if (inside) { fillEntries(); render(); drawCover(); } else openCover();
+  banner();
 }
 
 const inEntry = () => entry ? all.filter((p) => p.entry_id === entry) : all;
@@ -65,11 +67,17 @@ function drawCover() {
   $('setCover').hidden = !!cover || me.toLowerCase() !== 'edu';
   options($('coverEntry'), 'Todas las fotos', entry, false);
 }
-$('enter').onclick = () => {
-  entry = $('coverEntry').value; photos = inEntry(); at = entry ? 0 : Math.max(0, photos.length - 1);
+function openBook() {
+  entry = $('coverEntry').value; photos = inEntry(); at = 0;
   inside = true; show(false); fillEntries(); render();
-};
-$('home').onclick = () => { inside = false; show(false); drawCover(); };
+}
+function openCover() {
+  inside = false; show(false); drawCover();
+  $('count').textContent = 'Portada'; $('prev').disabled = true; $('next').disabled = false;
+}
+$('enter').onclick = openBook;
+$('home').onclick = openCover;
+$('setCover').onclick = () => $('coverFile').click();
 $('coverFile').onchange = async () => {
   const f = $('coverFile').files[0];
   $('coverFile').value = '';
@@ -87,7 +95,7 @@ $('coverFile').onchange = async () => {
 function render() {
   const page = $('page'), p = photos[at];
   $('count').textContent = p ? `${at + 1} de ${photos.length}` : '';
-  $('prev').disabled = at <= 0; $('next').disabled = at >= photos.length - 1;
+  $('prev').disabled = false; $('next').disabled = at >= photos.length - 1;
   if (!p) { page.replaceChildren(el('p', { className: 'empty', textContent: entry ? 'Esta entrada aún no tiene fotos.' : 'El álbum está vacío. Toca «+ Foto» para pegar la primera.' })); return; }
   const day = new Date(p.taken_on + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   const others = p.notes.filter((n) => n.author !== me).map((n) => el('div', { className: 'note' }, el('b', { textContent: n.author }), n.body));
@@ -116,19 +124,23 @@ function render() {
 }
 
 function turn(step) {
+  if (!inside) { if (step > 0) openBook(); return; }
   const n = at + step;
-  if (n < 0 || n >= photos.length) return;
+  if (n < 0) return openCover();
+  if (n >= photos.length) return;
   $('page').classList.add('turn');
   setTimeout(() => { at = n; render(); $('page').classList.remove('turn'); }, 250);
 }
 $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1);
 let x0, y0;
-$('page').addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-$('page').addEventListener('touchend', (e) => {
-  if (/TEXTAREA|INPUT/.test(e.target.tagName)) return;
+for (const zone of [$('page'), $('cover')]) {
+zone.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+zone.addEventListener('touchend', (e) => {
+  if (/TEXTAREA|INPUT|SELECT|BUTTON/.test(e.target.tagName)) return;
   const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1);
 });
+}
 
 async function subscribe() {
   const reg = await navigator.serviceWorker.ready;
@@ -238,5 +250,10 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js');
   navigator.serviceWorker.addEventListener('message', (e) => { wanted = e.data.photo; if (me && code) refresh(); });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && me && code) refresh(); });
-if (me && code) { show(false); refresh(); } else show(true);
+// Cada vez que se vuelve a la app empieza por la portada (salvo que se esté subiendo o viendo una foto)
+document.addEventListener('visibilitychange', () => {
+  if (!me || !code) return;
+  if (!document.hidden) return refresh();
+  if (!document.querySelector('dialog[open]')) { document.activeElement?.blur(); openCover(); }
+});
+if (me && code) { if (wanted) inside = true; show(false); refresh(); } else show(true);
