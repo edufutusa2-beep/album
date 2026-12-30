@@ -2,7 +2,7 @@ const API = 'https://utlwfiptdtwfcacnwscy.supabase.co/functions/v1/album';
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
 let me = store.get('name'), code = store.get('code');
-let photos = [], at = 0, vapid = '', wanted = new URLSearchParams(location.search).get('foto');
+let all = [], entries = [], entry = '', picked = null, photos = [], at = 0, vapid = '', wanted = new URLSearchParams(location.search).get('foto');
 
 function toast(t) { const m = $('msg'); m.textContent = t; m.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => m.hidden = true, 3500); }
 async function api(action, data = {}) {
@@ -16,25 +16,51 @@ function el(tag, props, ...kids) { const e = Object.assign(document.createElemen
 
 function show(login) {
   $('login').hidden = !login;
-  document.querySelector('header').hidden = login; $('book').hidden = login;
+  document.querySelector('header').hidden = login; $('book').hidden = login; $('filter').hidden = login;
   if (login) $('banner').hidden = true;
 }
 
 async function load() {
   const current = wanted || photos[at]?.id;
   const r = await api('list');
-  photos = r.photos; vapid = r.vapid;
+  all = r.photos; entries = r.entries || []; vapid = r.vapid;
+  if (wanted || !entries.some((x) => x.id === entry)) entry = '';
+  photos = inEntry(); fillEntries();
   const i = photos.findIndex((p) => p.id === current);
   at = i >= 0 ? i : Math.max(0, photos.length - 1);
   wanted = null;
   show(false); render(); banner();
 }
 
+const inEntry = () => entry ? all.filter((p) => p.entry_id === entry) : all;
+function options(select, first, value, withNew = true) {
+  select.replaceChildren(el('option', { value: '', textContent: first }), ...entries.map((x) => el('option', { value: x.id, textContent: x.name })));
+  if (withNew) select.append(el('option', { value: 'new', textContent: '+ Nueva entrada…' }));
+  select.value = value;
+}
+function fillEntries() {
+  options($('entries'), 'Todas las fotos', entry, false);
+  $('rename').hidden = !entry;
+}
+// Si eligen «Nueva entrada», pide el nombre
+function chosen(select) {
+  if (select.value !== 'new') return { entry: select.value };
+  const name = (prompt('Nombre de la entrada (un viaje, un momento especial…)') || '').trim();
+  return name ? { entryName: name } : null;
+}
+$('entries').onchange = () => { entry = $('entries').value; photos = inEntry(); at = 0; $('rename').hidden = !entry; render(); };
+$('rename').onclick = async () => {
+  const old = entries.find((x) => x.id === entry)?.name;
+  const name = prompt('Nuevo nombre. Déjalo vacío para quitar la entrada (las fotos se conservan).', old);
+  if (name === null || name.trim() === old) return;
+  try { await api('renameEntry', { entry, name }); await load(); } catch (e) { toast(e.message); }
+};
+
 function render() {
   const page = $('page'), p = photos[at];
   $('count').textContent = p ? `${at + 1} de ${photos.length}` : '';
   $('prev').disabled = at <= 0; $('next').disabled = at >= photos.length - 1;
-  if (!p) { page.replaceChildren(el('p', { className: 'empty', textContent: 'El álbum está vacío. Toca «+ Foto» para pegar la primera.' })); return; }
+  if (!p) { page.replaceChildren(el('p', { className: 'empty', textContent: entry ? 'Esta entrada aún no tiene fotos.' : 'El álbum está vacío. Toca «+ Foto» para pegar la primera.' })); return; }
   const day = new Date(p.taken_on + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   const others = p.notes.filter((n) => n.author !== me).map((n) => el('div', { className: 'note' }, el('b', { textContent: n.author }), n.body));
   const mine = p.notes.find((n) => n.author === me)?.body || '';
@@ -47,9 +73,9 @@ function render() {
     catch (e) { toast(e.message); save.disabled = false; }
   };
   const img = el('img', { src: p.url, alt: 'Foto del ' + day });
-  img.onclick = () => { $('big').src = p.url; $('viewer').showModal(); };
+  img.onclick = () => { options($('move'), 'Sin entrada', p.entry_id || ''); $('big').src = p.url; $('viewer').showModal(); };
   page.replaceChildren(
-    el('div', { className: 'polaroid' }, img, el('p', { textContent: day })),
+    el('div', { className: 'polaroid' }, img, el('p', { textContent: [entries.find((x) => x.id === p.entry_id)?.name, day].filter(Boolean).join(' · ') })),
     ...(others.length ? [el('div', { className: 'notes' }, ...others)] : []), area, save);
 }
 
@@ -103,16 +129,36 @@ $('login').onsubmit = async (e) => {
 };
 
 $('add').onclick = () => {
-  $('upload').reset(); $('preview').hidden = true;
+  $('upload').reset(); preview(null); options($('entry'), 'Sin entrada', entry);
   const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   $('date').value = d.toISOString().slice(0, 10);
   $('dlg').showModal();
 };
 $('cancel').onclick = () => $('dlg').close();
-$('file').onchange = () => {
-  const f = $('file').files[0], v = $('preview');
-  URL.revokeObjectURL(v.src); v.hidden = !f;
-  if (f) v.src = URL.createObjectURL(f);
+function preview(blob) {
+  picked = blob;
+  const v = $('preview');
+  URL.revokeObjectURL(v.src); v.hidden = !blob;
+  if (blob) v.src = URL.createObjectURL(blob);
+}
+$('camera').onchange = async () => {
+  const f = $('camera').files[0];
+  if (f) { const cut = await scan(f); if (cut) preview(cut); }
+  $('camera').value = '';
+};
+$('file').onchange = () => { preview($('file').files[0] || null); $('file').value = ''; };
+$('entry').onchange = () => {
+  if ($('entry').value !== 'new') return;
+  const c = chosen($('entry'));
+  if (!c) { $('entry').value = ''; return; }
+  $('entry').insertBefore(el('option', { value: 'name:' + c.entryName, textContent: c.entryName }), $('entry').lastChild);
+  $('entry').value = 'name:' + c.entryName;
+};
+$('move').onchange = async () => {
+  const c = chosen($('move')), p = photos[at];
+  if (!c) { $('move').value = p.entry_id || ''; return; }
+  try { await api('move', { id: p.id, ...c }); $('viewer').close(); wanted = p.id; await load(); toast('Foto movida'); }
+  catch (e) { toast(e.message); }
 };
 $('close').onclick = () => $('viewer').close();
 $('del').onclick = async () => {
@@ -138,9 +184,10 @@ async function shrink(file) {
 }
 $('upload').onsubmit = async (e) => {
   e.preventDefault();
+  if (!picked) return toast('Escanea o elige una foto');
   $('send').disabled = true; $('send').textContent = 'Subiendo…';
   try {
-    const r = await api('upload', { image: await shrink($('file').files[0]), date: $('date').value, note: $('first').value });
+    const r = await api('upload', { image: await shrink(picked), ...($('entry').value.startsWith('name:') ? { entryName: $('entry').value.slice(5) } : { entry: $('entry').value }), date: $('date').value, note: $('first').value });
     $('dlg').close(); wanted = r.id; await load();
     toast(r.notified ? 'Pegada. Aviso enviado.' : 'Pegada. La otra persona aún no tiene los avisos activados.');
   } catch (err) { toast(err.message); }
@@ -148,7 +195,7 @@ $('upload').onsubmit = async (e) => {
 };
 
 function refresh() {
-  if (document.activeElement?.tagName === 'TEXTAREA' || $('dlg').open || $('viewer').open) return;
+  if (document.activeElement?.tagName === 'TEXTAREA' || $('dlg').open || $('viewer').open || $('scanner').open) return;
   load().catch((e) => { if (e.status === 401) show(true); else toast(e.message); });
 }
 if ('serviceWorker' in navigator) {
